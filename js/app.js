@@ -406,6 +406,7 @@
 
   function desenListe() {
     const m = S.m, liste = S.desen.filter(d => d.i >= m.length - 300).sort((a, b) => b.i - a.i).slice(0, 14);
+    const sec = seciliDesen(); if (sec && !liste.includes(sec)) liste.push(sec); // seçili satır yeni formasyon gelince listeden düşmesin
     const zaman = t => { const d = new Date((t - TZ) * 1000); return d.toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); };
     const renk = d => d.yon > 0 ? RENK.yesil : d.yon < 0 ? RENK.kirmizi : "#e5e7eb";
     document.getElementById("desenler").innerHTML = liste.length ? liste.map((d, n) =>
