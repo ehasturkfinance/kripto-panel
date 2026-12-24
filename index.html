@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>NFT Sistem Paneli</title>
-<link rel="stylesheet" href="css/panel.css?v=my0kzxyt">
+<link rel="stylesheet" href="css/panel.css?v=my1wkei7">
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
 <header>
   <div class="marka">NFT Sistem Paneli <span class="alt">canlı</span></div>
   <div class="kontroller">
+    <div id="modlar" class="tfler modlar"><button data-mod="nft">NFT sistemi</button><button data-mod="alsat">AL-SAT indikatörü</button></div>
     <input id="sembol" value="BTCUSDT" spellcheck="false" aria-label="Parite">
     <div id="tfler" class="tfler"></div>
     <span id="baglanti" class="baglanti">bağlanıyor…</span>
@@ -38,24 +39,42 @@
   <aside>
     <div class="kart" id="fiyatKart"></div>
 
+    <div class="kart as-bolum" id="asDurum"></div>
+    <div class="kart as-bolum">
+      <h2>Son sinyaller <label class="kucuk"><input type="checkbox" id="asSes"> sesli uyarı</label></h2>
+      <ul id="asListe" class="desenler"></ul>
+      <p class="kucuk">Tıklayınca grafikte o sinyale gider. Soluk olanlar onaysız: ok geldi ama hacim ya da mum rengi tutmadı.</p>
+    </div>
+    <div class="kart as-bolum">
+      <h2>Bu sistem güvenilir mi?</h2>
+      <div id="asIstat"></div>
+    </div>
+    <div class="kart as-bolum">
+      <h2>Kurallar</h2>
+      <p class="as-kural"><b>AL:</b> Q-Trend yeşil ok + Klinger hacmi yeşil (sıfırın üstünde) + yeşil mum.</p>
+      <p class="as-kural"><b>SAT:</b> Q-Trend kırmızı ok + Klinger hacmi kırmızı + kırmızı mum.</p>
+      <p class="as-kural"><b>Stop:</b> son 10 mumun dibi (SAT için tepesi). <b>Hedef:</b> riskin 1,5 katı.</p>
+      <p class="kucuk">Sinyal ancak mum kapanınca kesinleşir. Kaynak: Power of Trading videosu; Q-Trend © tarasenko_ (MPL 2.0), Klinger © everget (MIT).</p>
+    </div>
+
     <div class="kart">
       <h2>Zaman dilimlerine göre yön</h2>
       <table id="mtf" class="mtf"></table>
       <p class="kucuk">▲ yukarı · ▼ aşağı · ◆ bulut içinde/kararsız. "Genel" sütunu SSL 60, SSL 120, bulut ve AlphaTrend'in çoğunluğudur.</p>
     </div>
 
-    <div class="kart">
+    <div class="kart nft-bolum">
       <h2>Uyarılar <span class="kucuk" id="uyariTf"></span></h2>
       <ul id="uyarilar" class="uyarilar"></ul>
     </div>
 
-    <div class="kart">
+    <div class="kart nft-bolum">
       <h2>Son formasyonlar</h2>
       <ul id="desenler" class="desenler"></ul>
       <p class="kucuk">Güç: <b>1</b> = 4'lü mum / likiditesi alınmış MB · <b>2</b> = likiditesi alınmış engulf / MB / hacim onaylı at nalı · <b>3</b> = üçlü mum görselleri. Üzerine gelince ne anlama geldiği açılır, tıklayınca grafikte yakınlaşıp kalın çerçeveyle gösterilir. Tekrar tıklayınca vurgu kalkar.</p>
     </div>
 
-    <div class="kart">
+    <div class="kart nft-bolum">
       <h2>İşlem öncesi kontrol listesi <button id="sifirla" class="kucuk-dugme">Sıfırla</button></h2>
       <ul id="kontrol" class="kontrol"></ul>
     </div>
@@ -64,9 +83,10 @@
   </aside>
 </main>
 
-<script src="js/gostergeler.js?v=my0kzxyt"></script>
-<script src="js/desenler.js?v=my0kzxyt"></script>
-<script src="js/aciklama.js?v=my0kzxyt"></script>
-<script src="js/app.js?v=my0kzxyt"></script>
+<script src="js/gostergeler.js?v=my1wkei7"></script>
+<script src="js/desenler.js?v=my1wkei7"></script>
+<script src="js/aciklama.js?v=my1wkei7"></script>
+<script src="js/alsat.js?v=my1wkei7"></script>
+<script src="js/app.js?v=my1wkei7"></script>
 </body>
 </html>

@@ -74,3 +74,18 @@ a { color: var(--camgobegi); }
 .ipucu ul { margin: 2px 0 0; padding-left: 17px; }
 
 .desenler li.secili { background: #2b3442; outline: 2px solid var(--camgobegi); }
+
+.as-bolum { display: none; }
+body.alsat .as-bolum { display: block; }
+body.alsat .nft-bolum, body.alsat #katmanSecim { display: none; }
+.modlar button.aktif { background: var(--camgobegi); }
+.as-etiket { display: inline-block; padding: 4px 16px; border-radius: 6px; font-size: 20px; font-weight: 800; color: #000; }
+.as-etiket.al { background: var(--yesil); } .as-etiket.sat { background: var(--kirmizi); color: #fff; }
+.as-tablo { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.as-tablo td, .as-tablo th { padding: 4px 2px; border-top: 1px solid var(--cizgi); text-align: right; font-weight: 500; }
+.as-tablo th { color: var(--soluk); font-size: 11px; border-top: 0; }
+.as-tablo td:first-child { text-align: left; color: var(--soluk); }
+.as-kural { margin: 0 0 6px; font-size: 13px; }
+.as-soluk { opacity: .5; }
+.as-yeni { animation: asYeni 1s ease-out 5; }
+@keyframes asYeni { from { box-shadow: 0 0 0 4px var(--camgobegi); } to { box-shadow: 0 0 0 0 transparent; } }
