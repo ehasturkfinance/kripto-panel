@@ -12,7 +12,7 @@
     sembol: (new URLSearchParams(location.search).get("sembol") || oku("sembol", "BTCUSDT")).toUpperCase(),
     tf: TFLER.includes(new URLSearchParams(location.search).get("tf")) ? new URLSearchParams(location.search).get("tf") : oku("tf", "15m"),
     m: [], g: null, desen: [], ws: null, wsSira: 0, mtf: {}, son: 0, hesapZamani: 0,
-    mod: (new URLSearchParams(location.search).get("mod") || oku("mod", "nft")) === "alsat" ? "alsat" : "nft",
+    mod: ["alsat", "trend"].find(x => x === (new URLSearchParams(location.search).get("mod") || oku("mod", "nft"))) || "nft",
     katman: Object.assign({ ssl60: true, ssl120: true, bulut: true, alpha: true, kutular: true, kirilan: false, fib: true, isaret: true }, okuJson("katman", {})),
   };
   function oku(k, v) { try { return localStorage.getItem("nft." + k) || v; } catch { return v; } }
@@ -41,6 +41,7 @@
   const qS = chart.addLineSeries({ lineWidth: 3, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, visible: false });
   const kvoS = chart.addHistogramSeries({ priceScaleId: "kvo", priceLineVisible: false, lastValueVisible: false, visible: false, priceFormat: { type: "volume" } });
   chart.priceScale("kvo").applyOptions({ scaleMargins: { top: 0.8, bottom: 0.02 } });
+  const emaS = chart.addLineSeries({ color: "#e5e7eb", lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, visible: false });
   let asCizgiler = [];
 
   const cv = document.getElementById("katman"), ctx = cv.getContext("2d");
@@ -68,7 +69,7 @@
       hesapla(true);
       chart.timeScale().setVisibleLogicalRange({ from: S.m.length - 160, to: S.m.length + 8 });
       canliBaglan();
-      if (S.mod === "alsat") await uzunYukle(); // sinyal geçmişi yön tablosundan önce insin
+      if (S.mod !== "nft") await uzunYukle(); // sinyal geçmişi yön tablosundan önce insin
     } catch (e) { if (no === S.yukNo) { durum("veri alınamadı, yeniden deneniyor: " + e.message); setTimeout(() => { if (no === S.yukNo) yukle(); }, 5000); } return; }
     mtfYenile();
   }
@@ -143,7 +144,7 @@
     at1.setData(m.map((x, i) => al.at[i] == null ? { time: x.t } : { time: x.t, value: al.at[i], color: al.at2[i] == null || al.at[i] >= al.at2[i] ? RENK.mavi : RENK.kirmizi }));
     rsiS.setData(cizgi(S.g.rsi));
     at1.applyOptions({ visible: S.katman.alpha && S.mod === "nft" }); rsiS.applyOptions({ visible: S.mod === "nft" }); at2.applyOptions({ visible: false });
-    if (S.mod === "alsat") alsatCiz(); else { isaretler(); lejant(); }
+    if (S.mod !== "nft") alsatCiz(); else { isaretler(); lejant(); }
     fibCiz(); fiyatKart(); uyarilar(); desenListe(); mtfTablo();
   }
 
@@ -310,51 +311,65 @@
       if (S.sembol + S.tf !== yer) return;
       S.uzun = eski.concat(g.flat().map(cevir)).filter(x => x.t < S.m[0].t); S.uzunYer = anahtar;
       yaz(ad, JSON.stringify({ yer: anahtar, m: S.uzun.map(x => [x.t, x.o, x.h, x.l, x.c, x.v, x.vAl]) }));
-      if (S.mod === "alsat") hesapla(false);
-    } catch (e) { if (S.mod === "alsat") document.getElementById("asDurum").innerHTML = '<h2>Geçmiş veri alınamadı</h2><p class="kucuk">Birazdan yeniden denenecek.</p>'; }
+      if (S.mod !== "nft") hesapla(false);
+    } catch (e) { if (S.mod !== "nft") document.getElementById("asDurum").innerHTML = '<h2>Geçmiş veri alınamadı</h2><p class="kucuk">Birazdan yeniden denenecek.</p>'; }
     finally { if (S.uzunIstek === anahtar) S.uzunIstek = null; }
   }
-  setInterval(() => { if (S.mod === "alsat") uzunYukle(); }, 20000);
+  setInterval(() => { if (S.mod !== "nft") uzunYukle(); }, 20000);
   function alsatCiz() {
     const m = S.m, n = m.length, bitis = m[n - 1].t - TZ + SANIYE[S.tf];
     if (!S.uzunYer || !S.uzunYer.startsWith(S.sembol + S.tf + baslangic(S.tf))) {
       uzunYukle();
-      if (!S.uzunYer || !S.uzunYer.startsWith(S.sembol + S.tf)) { mum.setMarkers([]); qS.setData([]); kvoS.setData([]); asCizgiler.forEach(p => mum.removePriceLine(p)); asCizgiler = []; document.getElementById("asDurum").innerHTML = "<h2>Hesaplanıyor…</h2>"; document.getElementById("asListe").innerHTML = document.getElementById("asIstat").innerHTML = ""; return; }
+      if (!S.uzunYer || !S.uzunYer.startsWith(S.sembol + S.tf)) { mum.setMarkers([]); qS.setData([]); kvoS.setData([]); emaS.setData([]); asCizgiler.forEach(p => mum.removePriceLine(p)); asCizgiler = []; document.getElementById("asDurum").innerHTML = "<h2>Hesaplanıyor…</h2>"; document.getElementById("asListe").innerHTML = document.getElementById("asIstat").innerHTML = ""; return; }
     }
     const hepsi = S.uzun.concat(m), k = S.uzun.length;
-    const h = AS.hesapla(hepsi, Date.now() / 1000 < bitis ? k + n - 1 : k + n);
+    const T = S.mod === "trend", h = (T ? TR : AS).hesapla(hepsi, Date.now() / 1000 < bitis ? k + n - 1 : k + n);
     h.oklar.forEach(s => { s.t = hepsi[s.i].t; s.i -= k; });
-    const r = S.as = { q: { tl: h.q.tl.slice(k), yon: h.q.yon.slice(k) }, hist: h.hist.slice(k), oklar: h.oklar.filter(s => s.i >= 0), acik: h.acik };
+    const r = S.as = { q: { tl: h.q.tl.slice(k), yon: h.q.yon.slice(k) }, hist: T ? null : h.hist.slice(k), ema: T ? h.ema.slice(k) : null, oklar: h.oklar.filter(s => s.i >= 0), acik: h.acik };
     qS.setData(m.map((x, i) => r.q.tl[i] == null ? { time: x.t } : { time: x.t, value: r.q.tl[i], color: r.q.yon[i] >= 0 ? RENK.yesil : RENK.kirmizi }));
-    kvoS.setData(m.map((x, i) => ({ time: x.t, value: r.hist[i], color: r.hist[i] >= 0 ? "rgba(34,197,94,.75)" : "rgba(239,68,68,.75)" })));
+    if (T) emaS.setData(m.map((x, i) => r.ema[i] == null ? { time: x.t } : { time: x.t, value: r.ema[i] }));
+    else kvoS.setData(m.map((x, i) => ({ time: x.t, value: r.hist[i], color: r.hist[i] >= 0 ? "rgba(34,197,94,.75)" : "rgba(239,68,68,.75)" })));
     mum.setMarkers(r.oklar.map(s => ({ time: m[s.i].t, position: s.yon > 0 ? "belowBar" : "aboveBar", shape: s.yon > 0 ? "arrowUp" : "arrowDown", size: s.gecerli ? 2 : 0.6,
       color: s.gecerli ? (s.yon > 0 ? RENK.yesil : RENK.kirmizi) : "#6b7280", text: s.gecerli ? (s.yon > 0 ? "AL" : "SAT") + (s.guclu ? " (güçlü)" : "") : "" })));
     asCizgiler.forEach(p => mum.removePriceLine(p)); asCizgiler = [];
     const a = r.acik;
-    if (a) for (const [ad, f, renk] of [["Giriş", a.giris, "#e5e7eb"], ["Stop", a.stop, RENK.kirmizi], ["Hedef", a.hedef, RENK.yesil]])
+    if (a) for (const [ad, f, renk] of [["Giriş", a.giris, "#e5e7eb"], ["Stop", a.stop, RENK.kirmizi], ["Hedef", a.hedef, RENK.yesil]].filter(z => z[1] != null))
       asCizgiler.push(mum.createPriceLine({ price: f, color: renk, lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: ad }));
-    const i = n - 1, yonAd = r.q.yon[i] > 0 ? '<span class="art">yukarı</span>' : '<span class="eks">aşağı</span>';
-    document.getElementById("lejant").innerHTML = `<span><b>${S.sembol} · ${S.tf} · AL-SAT</b></span><span>Q-Trend ${yonAd}</span><span>Klinger hacmi ${r.hist[i] >= 0 ? '<span class="art">yeşil</span>' : '<span class="eks">kırmızı</span>'}</span>`;
+    const sonK = m[n - 1].c, i = n - 1, yonAd = r.q.yon[i] > 0 ? '<span class="art">yukarı</span>' : '<span class="eks">aşağı</span>';
+    document.getElementById("lejant").innerHTML = T ? `<span><b>${S.sembol} · ${S.tf} · TREND</b></span><span>Supertrend ${yonAd}</span><span><i style="background:#e5e7eb"></i>EMA 200 ${r.ema[i] == null ? "–" : bicim(r.ema[i])} · fiyat ${sonK > r.ema[i] ? '<span class="art">üstünde</span>' : '<span class="eks">altında</span>'}</span>`
+      : `<span><b>${S.sembol} · ${S.tf} · AL-SAT</b></span><span>Q-Trend ${yonAd}</span><span>Klinger hacmi ${r.hist[i] >= 0 ? '<span class="art">yeşil</span>' : '<span class="eks">kırmızı</span>'}</span>`;
     asPanel(r); asUyar(r);
   }
-  const asSonuc = s => !s.gecerli ? "onaysız: " + [!s.hacim && "hacim tutmadı", !s.mum && "mum rengi ters"].filter(Boolean).join(", ") : s.sonuc > 0 ? "hedefe ulaştı" : s.sonuc < 0 ? "stop oldu" : s.atlandi ? "önceki işlem açıkken geldi" : "sürüyor";
+  const yuzde = v => `<span class="${v >= 0 ? "art" : "eks"}">${v > 0 ? "+" : ""}${(v * 100).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}%</span>`;
+  const asSonuc = s => S.mod === "trend" ? (!s.gecerli ? `onaysız: fiyat EMA 200'ün ${s.yon > 0 ? "altında" : "üstünde"}` : s.sonuc ? `${s.neden} (${yuzde(s.getiri)})` : "sürüyor") : !s.gecerli ? "onaysız: " + [!s.hacim && "hacim tutmadı", !s.mum && "mum rengi ters"].filter(Boolean).join(", ") : s.sonuc > 0 ? "hedefe ulaştı" : s.sonuc < 0 ? "stop oldu" : s.atlandi ? "önceki işlem açıkken geldi" : "sürüyor";
   function asPanel(r) {
     const m = S.m, son = r.oklar.filter(s => s.gecerli).pop(), a = r.acik, zaman = s => new Date((s.t - TZ) * 1000).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
     const etiket = s => `<span class="as-etiket ${s.yon > 0 ? "al" : "sat"}">${s.yon > 0 ? "AL" : "SAT"}</span>`;
     document.getElementById("asDurum").innerHTML = a
-      ? `<h2>Açık sinyal</h2>${etiket(a)} <span class="kucuk">${zaman(a)} · ${m.length - 1 - a.i} mum önce</span><table class="as-tablo"><tr><td>Giriş</td><td>${bicim(a.giris)}</td></tr><tr><td>Stop</td><td class="eks">${bicim(a.stop)}</td></tr><tr><td>Hedef</td><td class="art">${bicim(a.hedef)}</td></tr></table>`
+      ? `<h2>Açık sinyal</h2>${etiket(a)} <span class="kucuk">${zaman(a)} · ${m.length - 1 - a.i} mum önce</span><table class="as-tablo"><tr><td>Giriş</td><td>${bicim(a.giris)}</td></tr><tr><td>Stop</td><td class="eks">${bicim(a.stop)}</td></tr>${a.hedef != null ? `<tr><td>Hedef</td><td class="art">${bicim(a.hedef)}</td></tr>` : `<tr><td>Çıkış</td><td>Supertrend dönünce</td></tr><tr><td>Şu an</td><td>${yuzde(a.yon * (m[m.length - 1].c - a.giris) / a.giris)}</td></tr>`}</table>`
       : `<h2>Açık sinyal yok</h2><p class="kucuk">${son ? `Son sinyal: ${son.yon > 0 ? "AL" : "SAT"}, ${zaman(son)}, ${asSonuc(son)}. ` : ""}Yeni ok bekleniyor.</p>`;
     document.getElementById("asListe").innerHTML = r.oklar.slice(-14).reverse().map(s =>
       `<li data-as="${s.i}" class="${s.gecerli ? "" : "as-soluk"}"><span class="guc" style="background:${s.yon > 0 ? RENK.yesil : RENK.kirmizi}">${s.yon > 0 ? "▲" : "▼"}</span><span>${s.yon > 0 ? "AL" : "SAT"} · ${bicim(s.giris)}<span class="not">${asSonuc(s)}</span></span><span class="zaman">${zaman(s)}</span></li>`).join("") || '<li style="cursor:default">Henüz sinyal yok.</li>';
+    if (S.mod === "trend") return trendIstat(r);
     const t = AS.istatistik(r.oklar), T = TEST[S.tf], art = v => `<span class="${v >= 0 ? "art" : "eks"}">${v > 0 ? "+" : ""}${v.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} R</span>`;
     document.getElementById("asIstat").innerHTML = `<table class="as-tablo"><tr><th></th><th>Ekrandaki</th><th>${T ? T[0] + " test" : ""}</th></tr>
       <tr><td>İşlem</td><td>${t.n}</td><td>${T ? T[1].toLocaleString("tr-TR") : ""}</td></tr><tr><td>Kazanma</td><td>%${(t.oran * 100).toFixed(0)}</td><td>${T ? "%" + T[2].toLocaleString("tr-TR") : ""}</td></tr>
       <tr><td>Komisyonsuz</td><td>${art(t.brut)}</td><td>${T ? art(T[3]) : ""}</td></tr><tr><td>Komisyonlu</td><td>${art(t.net)}</td><td>${T ? art(T[4]) : ""}</td></tr></table>
       <p class="kucuk">Başa baş için kazanma %40 olmalı; sistem geçmişte tam oralarda kaldı, komisyonla zarar yazdı. 1 R = stopta kaybedilen tutar. Komisyon: alışta ve satışta binde 1. Uzun test BTC ve ETH toplamıdır. Q-Trend hesabın başladığı muma duyarlıdır, bu yüzden TradingView'da oklar farklı çıkabilir.</p>`;
   }
+  // Geçmiş test (24.12.2026): 8 coin, tek yön binde 1 komisyon düşülmüş. [2025 öncesi, 2025 ve sonrası] = [işlem, kazanma %, kazanç/kayıp oranı, işlem başı ort. %]
+  const TREND_TEST = { "15m": [[663, 17, 0.78, -0.17], [2673, 19, 0.81, -0.12]], "1h": [[1579, 19, 1.05, 0.06], [1334, 21, 0.95, -0.06]], "4h": [[799, 28, 2.15, 3.24], [310, 28, 1.31, 0.69]], "1d": [[141, 27, 7.51, 48.88], [44, 39, 1.12, 0.7]] };
+  function trendIstat(r) {
+    const t = TR.istatistik(r.oklar), [a, b] = TREND_TEST[S.tf] || [], sayi = v => v.toLocaleString("tr-TR", { maximumFractionDigits: 2 }), renkli = (v, s) => `<span class="${v >= s ? "art" : "eks"}">${sayi(v)}</span>`;
+    const uyari = S.tf === "4h" ? "" : `<p class="as-kural eks"><b>Bu sistem 4 saatlik için.</b> ${a ? (S.tf === "1d" ? "Günlükte 2025 sonrası işlem sayısı az, sonuç güvenilir değil." : "Bu zaman diliminde yakın dönem testi zarar yazdı.") : "Bu zaman diliminde test edilmedi."}</p>`;
+    document.getElementById("asIstat").innerHTML = `${uyari}<table class="as-tablo"><tr><th></th><th>Ekrandaki</th><th>${a ? "2025 öncesi" : ""}</th><th>${b ? "2025 sonrası" : ""}</th></tr>
+      <tr><td>İşlem</td><td>${t.n}</td><td>${a ? a[0] : ""}</td><td>${b ? b[0] : ""}</td></tr><tr><td>Kazanma</td><td>%${(t.oran * 100).toFixed(0)}</td><td>${a ? "%" + a[1] : ""}</td><td>${b ? "%" + b[1] : ""}</td></tr>
+      <tr><td>Kazanç / kayıp</td><td>${t.pf == null ? "–" : renkli(t.pf, 1)}</td><td>${a ? renkli(a[2], 1) : ""}</td><td>${b ? renkli(b[2], 1) : ""}</td></tr><tr><td>İşlem başı</td><td>${yuzde(t.ort)}</td><td>${a ? yuzde(a[3] / 100) : ""}</td><td>${b ? yuzde(b[3] / 100) : ""}</td></tr></table>
+      <p class="kucuk">Komisyon düşülmüştür, 8 coinin toplamıdır. Kazanç/kayıp 1'in üstündeyse kârlı. Dört işlemden yaklaşık üçü küçük zararla kapanır; kâr az sayıda büyük trendden gelir (4 saatlikte 2025 sonrası en iyi 10 işlem çıkarılınca zarara dönüyor). Bitcoin'de üst üste 16 kayıp görüldü. 2025 sonrası kâr SAT yönünden geldi, AL yönü hafif zararda. Vadeli işlem fonlama ücreti hesaba katılmadı.</p>`;
+  }
   // yeni kapanan mumda onaylı sinyal gelirse uyar
   function asUyar(r) {
-    const s = r.oklar.filter(x => x.gecerli).pop(), yer = S.sembol + S.tf, anahtar = s ? s.t : 0;
+    const s = r.oklar.filter(x => x.gecerli).pop(), yer = S.mod + S.sembol + S.tf, anahtar = s ? s.t : 0;
     const yeni = S.asYer === yer && anahtar > (S.asSon || 0); S.asYer = yer; S.asSon = anahtar;
     if (!yeni) return;
     const e = document.getElementById("asDurum"); e.classList.remove("as-yeni"); void e.offsetWidth; e.classList.add("as-yeni");
@@ -370,13 +385,20 @@
   document.getElementById("asSes").addEventListener("change", e => { if (e.target.checked) bip(1); });
   document.getElementById("asListe").addEventListener("click", e => { const li = e.target.closest("li[data-as]"); if (li) chart.timeScale().setVisibleLogicalRange({ from: +li.dataset.as - 45, to: +li.dataset.as + 35 }); });
   function modAyarla(mod) {
-    S.mod = mod; yaz("mod", mod); const as = mod === "alsat";
-    document.body.classList.toggle("alsat", as); qS.applyOptions({ visible: as }); kvoS.applyOptions({ visible: as });
+    S.mod = mod; yaz("mod", mod); const as = mod !== "nft";
+    document.body.classList.toggle("alsat", as); document.body.classList.toggle("trend", mod === "trend");
+    qS.applyOptions({ visible: as }); kvoS.applyOptions({ visible: mod === "alsat" }); emaS.applyOptions({ visible: mod === "trend" });
     document.querySelectorAll("#modlar button").forEach(b => b.classList.toggle("aktif", b.dataset.mod === mod));
     if (!as) { asCizgiler.forEach(p => mum.removePriceLine(p)); asCizgiler = []; } else S.secili = null;
     if (S.g) hesapla(false);
   }
-  document.getElementById("modlar").addEventListener("click", e => { const b = e.target.closest("button"); if (b) modAyarla(b.dataset.mod); });
+  document.getElementById("modlar").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.dataset.mod === S.mod) return;
+    const onceki = S.mod; modAyarla(b.dataset.mod);
+    // trend sistemi 4 saatlikte çalışır: girince 4h'e geç, çıkınca önceki zaman dilimine dön
+    const git = S.mod === "trend" ? "4h" : onceki === "trend" ? S.trendOnceTf : null;
+    if (S.mod === "trend") S.trendOnceTf = S.tf;
+    if (git && git !== S.tf) tfKutu.querySelector(`[data-tf="${git}"]`).click();
+  });
 
   function lejant() {
     const m = S.m, g = S.g, i = m.length - 1, f = v => v == null ? "–" : bicim(v);

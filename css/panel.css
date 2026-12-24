@@ -89,3 +89,7 @@ body.alsat .nft-bolum, body.alsat #katmanSecim { display: none; }
 .as-soluk { opacity: .5; }
 .as-yeni { animation: asYeni 1s ease-out 5; }
 @keyframes asYeni { from { box-shadow: 0 0 0 4px var(--camgobegi); } to { box-shadow: 0 0 0 0 transparent; } }
+
+.trend-bolum { display: none; }
+body.trend .trend-bolum { display: block; }
+body.trend .as-kurallar { display: none; }
