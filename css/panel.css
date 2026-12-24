@@ -93,3 +93,6 @@ body.alsat .nft-bolum, body.alsat #katmanSecim { display: none; }
 .trend-bolum { display: none; }
 body.trend .trend-bolum { display: block; }
 body.trend .as-kurallar { display: none; }
+.scalp-bolum { display: none; }
+body.scalp .scalp-bolum { display: block; }
+body.scalp .as-kurallar { display: none; }
