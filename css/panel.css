@@ -59,11 +59,6 @@ aside { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; 
 a { color: var(--camgobegi); }
 .yasal { font-size: 11.5px; color: var(--soluk); margin: 0 4px 12px; }
 
-@media (max-width: 900px) {
-  main { grid-template-columns: 1fr; height: auto; }
-  .grafik-alani { height: 62vh; border-right: 0; border-bottom: 1px solid var(--cizgi); }
-  aside { overflow: visible; }
-}
 
 .ipucu { position: fixed; z-index: 20; width: 360px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: hidden; pointer-events: none; background: #1c2129; border: 1px solid #3a424e; border-radius: 8px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.6); font-size: 13px; }
 .ipucu[hidden] { display: none; }
@@ -102,3 +97,77 @@ body.takip .as-kurallar { display: none; }
 .takip-etiket { font-size: 12px; padding: 1px 8px; }
 .takip-sag { margin-left: auto; font-weight: 700; }
 .takip-don { background: #22d3ee; color: #061014; border: 0; border-radius: 6px; padding: 8px 12px; font-weight: 700; cursor: pointer; }
+
+/* ---------- telefon ---------- */
+.m-ust, .m-baslik, .m-coin, #mZaman, #mSekme, #mBuyut, #mPerde, .modlar small { display: none; }
+@media (max-width: 900px) {
+  html, body { overflow: hidden; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  button, input, li { -webkit-tap-highlight-color: transparent; }
+  header { display: block; padding: 0; position: relative; z-index: 30; background: var(--zemin); }
+  .marka { display: none; }
+  .m-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 52px; padding: 0 12px 0 4px; }
+  #mMenu { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 10px; background: none; border: 0; color: var(--yazi); font: inherit; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  #mMenu i { width: 20px; height: 14px; border-top: 2px solid; border-bottom: 2px solid; position: relative; }
+  #mMenu i::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; border-top: 2px solid; }
+  .m-fiyat { font-size: 13px; color: var(--soluk); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .m-fiyat b { font-size: 16px; color: var(--yazi); }
+
+  .kontroller { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--kart); border-bottom: 1px solid var(--cizgi); padding: 8px 12px 16px; max-height: calc(100dvh - 60px); overflow-y: auto; }
+  .menu-acik .kontroller { display: block; }
+  .menu-acik #mPerde { display: block; position: fixed; inset: 0; z-index: 25; background: rgba(0,0,0,.6); }
+  .modlar { flex-direction: column; border: 0; padding: 0; }
+  .modlar button { display: flex; flex-direction: column; align-items: flex-start; padding: 9px 12px; border-radius: 8px; font-size: 16px; color: var(--yazi); text-align: left; }
+  .modlar small { display: block; font-size: 12.5px; font-weight: 400; color: var(--soluk); }
+  .modlar button.aktif small { color: #0b3a42; }
+  .m-baslik { display: block; margin: 14px 0 6px; font-size: 13px; color: var(--soluk); }
+  .m-coin { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .m-coin button { height: 42px; background: #1f242c; color: var(--yazi); border: 1px solid var(--cizgi); border-radius: 8px; font: inherit; }
+  .m-coin button.aktif { background: #fff; color: #000; font-weight: 700; }
+  #sembol { width: 100%; height: 44px; margin-top: 8px; font-size: 16px; }
+  #baglanti { display: none; }
+  body.takip .m-coin-alan, body.takip #sembol { display: none; }
+  #mKatman .katman-secim { position: static; height: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; padding: 0; margin-top: 12px; border-top: 1px solid var(--cizgi); font-size: 14px; color: var(--yazi); }
+  body.alsat #mKatman .katman-secim { display: none; }
+  #mKatman label { display: flex; align-items: center; gap: 8px; min-height: 42px; }
+  #mKatman input, .kontrol input { width: 18px; height: 18px; flex: none; }
+
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; height: auto; }
+  #mZaman { display: block; padding: 0 8px 6px; }
+  body.takip:not(.takip-disi) #mZaman { display: none; }
+  #mZaman .tfler button { flex: 1; height: 36px; padding: 0; }
+  .grafik-alani { flex: 0 0 44%; min-height: 0; border: 0; border-top: 1px solid var(--cizgi); }
+  #grafik { bottom: 0; }
+  .lejant { font-size: 11px; max-width: 74%; gap: 2px 10px; }
+  .lejant > span:first-child { display: none; }
+  body:not(.alsat) .lejant { display: none; }
+  #mBuyut { display: block; position: absolute; right: 74px; top: 6px; z-index: 4; height: 32px; padding: 0 10px; background: rgba(20,23,28,.85); color: var(--soluk); border: 1px solid var(--cizgi); border-radius: 6px; font: inherit; font-size: 12px; }
+  .grafik-buyuk .grafik-alani { flex: 1; }
+  .grafik-buyuk #mSekme, .grafik-buyuk aside { display: none; }
+
+  #mSekme { display: flex; flex: none; border-top: 1px solid var(--cizgi); border-bottom: 1px solid var(--cizgi); }
+  #mSekme button { flex: 1; height: 44px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--soluk); font: inherit; font-size: 15px; }
+  #mSekme button.aktif { color: var(--yazi); font-weight: 700; border-bottom-color: var(--camgobegi); }
+  aside { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 12px calc(16px + env(safe-area-inset-bottom)); gap: 10px; }
+  aside > * { flex: none; }
+  body[data-sekme="1"] aside > :not([data-s~="1"]), body[data-sekme="2"] aside > :not([data-s~="2"]), body[data-sekme="3"] aside > :not([data-s~="3"]) { display: none !important; }
+  body.alsat[data-sekme="1"] .mtf-kart, body:not(.alsat)[data-sekme="3"] .mtf-kart { display: none !important; }
+  .kart { padding: 12px 14px; }
+  .kart h2 { text-transform: none; letter-spacing: 0; font-size: 14px; }
+  .as-tablo, .mtf, .desenler li, .uyarilar li, .as-kural, .kontrol label { font-size: 14px; }
+  .desenler li { padding: 10px; }
+  .kontrol label { min-height: 40px; }
+}
+@media (max-width: 900px) {
+  .ipucu { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-width: none; max-height: 48dvh; overflow-y: auto; pointer-events: auto; border-radius: 12px 12px 0 0; border-width: 1px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); font-size: 14px; }
+  .ipucu::before { content: "Kapat"; float: right; color: var(--camgobegi); padding: 0 0 8px 16px; }
+}
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 500px) {
+  main { display: grid; grid-template: auto 40px minmax(0, 1fr) / 58% 42%; }
+  #mZaman { grid-area: 1 / 1 / 2 / 3; }
+  .grafik-alani { grid-area: 2 / 1 / 4 / 2; height: auto; }
+  #mSekme { grid-area: 2 / 2 / 3 / 3; }
+  #mSekme button { height: 38px; }
+  aside { grid-area: 3 / 2 / 4 / 3; }
+  .grafik-buyuk .grafik-alani { grid-column: 1 / 3; }
+}

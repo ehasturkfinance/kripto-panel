@@ -2,28 +2,39 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
 <meta name="robots" content="noindex, nofollow">
 <title>NFT Sistem Paneli</title>
-<link rel="stylesheet" href="css/panel.css?v=my2lsdd9">
+<link rel="stylesheet" href="css/panel.css?v=my2olbuv">
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
 <header>
+  <div class="m-ust">
+    <button id="mMenu" aria-expanded="false" aria-label="Menü"><i></i><span id="mAd"></span></button>
+    <div class="m-fiyat"><span id="mSembol"></span> <b id="mFiyat"></b> <span id="mDegisim"></span></div>
+  </div>
   <div class="marka">NFT Sistem Paneli <span class="alt">canlı</span></div>
   <div class="kontroller">
-    <div id="modlar" class="tfler modlar"><button data-mod="takip">BTC 15dk takip</button><button data-mod="nft">NFT sistemi</button><button data-mod="alsat">AL-SAT indikatörü</button><button data-mod="trend">Trend indikatörü</button><button data-mod="scalp">Scalp indikatörü</button></div>
+    <div id="modlar" class="tfler modlar"><button data-mod="takip"><span>BTC 15dk takip</span><small>4 sistemi Bitcoin'de canlı izler</small></button><button data-mod="nft"><span>NFT sistemi</span><small>Formasyonlar, SSL ve uyarılar</small></button><button data-mod="alsat"><span>AL-SAT indikatörü</span><small>Q-Trend ve hacim, her zaman dilimi</small></button><button data-mod="trend"><span>Trend indikatörü</span><small>Büyük hareketler, 4 saatlik</small></button><button data-mod="scalp"><span>Scalp indikatörü</span><small>Kısa vadeli, 5 dakikalık</small></button></div>
+    <div class="m-baslik m-coin-alan">Coin</div>
+    <div id="mCoin" class="m-coin m-coin-alan"></div>
     <input id="sembol" value="BTCUSDT" spellcheck="false" aria-label="Parite">
     <div id="tfler" class="tfler"></div>
     <span id="baglanti" class="baglanti">bağlanıyor…</span>
+    <div id="mKatman"></div>
   </div>
 </header>
+<div id="mPerde"></div>
 
 <main>
+  <div id="mZaman"></div>
   <section class="grafik-alani">
     <div id="lejant" class="lejant"></div>
     <div id="grafik"></div>
     <canvas id="katman"></canvas>
+    <button id="mBuyut">Büyüt</button>
     <div class="katman-secim" id="katmanSecim">
       <label><input type="checkbox" data-k="ssl60" checked> SSL 60</label>
       <label><input type="checkbox" data-k="ssl120" checked> SSL 120</label>
@@ -36,34 +47,36 @@
     </div>
   </section>
 
-  <aside>
-    <div class="kart" id="fiyatKart"></div>
+  <div id="mSekme" role="tablist"><button data-n="1" role="tab">Şu an</button><button data-n="2" role="tab">Sinyaller</button><button data-n="3" role="tab">Bilgi</button></div>
 
-    <div class="kart as-bolum" id="asDurum"></div>
-    <div class="kart as-bolum">
+  <aside>
+    <div class="kart" id="fiyatKart" data-s="0"></div>
+
+    <div class="kart as-bolum" id="asDurum" data-s="1"></div>
+    <div class="kart as-bolum" data-s="2">
       <h2>Son sinyaller <label class="kucuk"><input type="checkbox" id="asSes"> sesli uyarı</label></h2>
       <ul id="asListe" class="desenler"></ul>
       <p class="kucuk">Tıklayınca grafikte o sinyale gider. Soluk olanlar onaysızdır.</p>
     </div>
-    <div class="kart as-bolum">
+    <div class="kart as-bolum" data-s="3">
       <h2>Bu sistem güvenilir mi?</h2>
       <div id="asIstat"></div>
     </div>
-    <div class="kart trend-bolum">
+    <div class="kart trend-bolum" data-s="3">
       <h2>Kurallar (4 saatlik)</h2>
       <p class="as-kural"><b>AL:</b> Supertrend yeşile döner ve fiyat EMA 200'ün üstündedir.</p>
       <p class="as-kural"><b>SAT:</b> Supertrend kırmızıya döner ve fiyat EMA 200'ün altındadır.</p>
       <p class="as-kural"><b>Çıkış:</b> Supertrend ters dönünce. Sabit hedef yok, trend sürdükçe taşınır. <b>Stop:</b> girişten 1,5 ATR.</p>
       <p class="kucuk">SAT, açığa satış demektir (vadeli gerekir); spotta sadece "elde tutma" anlamına gelir. Sinyal mum kapanınca kesinleşir. Kaynak: Quant Tactics videosu, Supertrend 8 / 4.</p>
     </div>
-    <div class="kart scalp-bolum">
+    <div class="kart scalp-bolum" data-s="3">
       <h2>Kurallar (5 dakikalık)</h2>
       <p class="as-kural"><b>AL:</b> MACD kırmızıdan yeşile döner ve fiyat VWAP çizgisinin üstündedir.</p>
       <p class="as-kural"><b>SAT:</b> MACD yeşilden kırmızıya döner ve fiyat VWAP çizgisinin altındadır.</p>
       <p class="as-kural"><b>Stop:</b> sinyal mumunun 8 ATR ötesi. <b>Hedef:</b> riskin 5 katı. <b>Süre:</b> en çok 48 saat, dolunca kapanır.</p>
       <p class="kucuk">Aynı anda tek işlem sayılır; stop %5'ten uzaksa sinyal verilmez. SAT vadeli gerektirir. Sinyal mum kapanınca kesinleşir. Fikir: "VWAP & MACD Strategy" videosu; ayarlar kendi testimizden.</p>
     </div>
-    <div class="kart as-bolum as-kurallar">
+    <div class="kart as-bolum as-kurallar" data-s="3">
       <h2>Kurallar</h2>
       <p class="as-kural"><b>AL:</b> Q-Trend yeşil ok + Klinger hacmi yeşil (sıfırın üstünde) + yeşil mum.</p>
       <p class="as-kural"><b>SAT:</b> Q-Trend kırmızı ok + Klinger hacmi kırmızı + kırmızı mum.</p>
@@ -71,39 +84,40 @@
       <p class="kucuk">Sinyal ancak mum kapanınca kesinleşir. Kaynak: Power of Trading videosu; Q-Trend © tarasenko_ (MPL 2.0), Klinger © everget (MIT).</p>
     </div>
 
-    <div class="kart">
+    <div class="kart mtf-kart" data-s="1 3">
       <h2>Zaman dilimlerine göre yön</h2>
       <table id="mtf" class="mtf"></table>
       <p class="kucuk">▲ yukarı · ▼ aşağı · ◆ bulut içinde/kararsız. "Genel" sütunu SSL 60, SSL 120, bulut ve AlphaTrend'in çoğunluğudur.</p>
     </div>
 
-    <div class="kart nft-bolum">
+    <div class="kart nft-bolum" data-s="1">
       <h2>Uyarılar <span class="kucuk" id="uyariTf"></span></h2>
       <ul id="uyarilar" class="uyarilar"></ul>
     </div>
 
-    <div class="kart nft-bolum">
+    <div class="kart nft-bolum" data-s="2">
       <h2>Son formasyonlar</h2>
       <ul id="desenler" class="desenler"></ul>
       <p class="kucuk">Güç: <b>1</b> = 4'lü mum / likiditesi alınmış MB · <b>2</b> = likiditesi alınmış engulf / MB / hacim onaylı at nalı · <b>3</b> = üçlü mum görselleri. Üzerine gelince ne anlama geldiği açılır, tıklayınca grafikte yakınlaşıp kalın çerçeveyle gösterilir. Tekrar tıklayınca vurgu kalkar.</p>
     </div>
 
-    <div class="kart nft-bolum">
+    <div class="kart nft-bolum" data-s="3">
       <h2>İşlem öncesi kontrol listesi <button id="sifirla" class="kucuk-dugme">Sıfırla</button></h2>
       <ul id="kontrol" class="kontrol"></ul>
     </div>
 
-    <p class="yasal">Bu panel derslerdeki kuralları grafikte işaretler. Otomatik tespitler hatalı olabilir; al/sat kararı ve risk tamamen sana aittir. Yatırım tavsiyesi değildir.</p>
+    <p class="yasal" data-s="3">Bu panel derslerdeki kuralları grafikte işaretler. Otomatik tespitler hatalı olabilir; al/sat kararı ve risk tamamen sana aittir. Yatırım tavsiyesi değildir.</p>
   </aside>
 </main>
 
-<script src="js/gostergeler.js?v=my2lsdd9"></script>
-<script src="js/desenler.js?v=my2lsdd9"></script>
-<script src="js/aciklama.js?v=my2lsdd9"></script>
-<script src="js/alsat.js?v=my2lsdd9"></script>
-<script src="js/trend.js?v=my2lsdd9"></script>
-<script src="js/scalp.js?v=my2lsdd9"></script>
-<script src="js/takip.js?v=my2lsdd9"></script>
-<script src="js/app.js?v=my2lsdd9"></script>
+<script src="js/gostergeler.js?v=my2olbuv"></script>
+<script src="js/desenler.js?v=my2olbuv"></script>
+<script src="js/aciklama.js?v=my2olbuv"></script>
+<script src="js/alsat.js?v=my2olbuv"></script>
+<script src="js/trend.js?v=my2olbuv"></script>
+<script src="js/scalp.js?v=my2olbuv"></script>
+<script src="js/takip.js?v=my2olbuv"></script>
+<script src="js/app.js?v=my2olbuv"></script>
+<script src="js/mobil.js?v=my2olbuv"></script>
 </body>
 </html>

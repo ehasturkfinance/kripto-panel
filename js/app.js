@@ -13,7 +13,7 @@
     tf: TFLER.includes(new URLSearchParams(location.search).get("tf")) ? new URLSearchParams(location.search).get("tf") : oku("tf", "15m"),
     m: [], g: null, desen: [], ws: null, wsSira: 0, mtf: {}, son: 0, hesapZamani: 0,
     mod: ["takip", "nft", "alsat", "trend", "scalp"].find(x => x === new URLSearchParams(location.search).get("mod")) || "takip", // panel hep canlı takiple açılır
-    katman: Object.assign({ ssl60: true, ssl120: true, bulut: true, alpha: true, kutular: true, kirilan: false, fib: true, isaret: true }, okuJson("katman", {})),
+    katman: Object.assign({ ssl60: true, ssl120: true, bulut: true, alpha: true, kutular: true, kirilan: false, fib: !matchMedia("(max-width: 900px)").matches, isaret: !matchMedia("(max-width: 900px)").matches }, okuJson("katman", {})),
   };
   if (S.mod === "takip") { S.onceTf = S.tf; S.onceSembol = S.sembol; S.sembol = "BTCUSDT"; S.tf = "15m"; }
   function oku(k, v) { try { return localStorage.getItem("nft." + k) || v; } catch { return v; } }
@@ -69,7 +69,7 @@
       if (no !== S.yukNo) return;
       S.m = gelen;
       hesapla(true);
-      chart.timeScale().setVisibleLogicalRange({ from: S.m.length - 160, to: S.m.length + 8 });
+      chart.timeScale().setVisibleLogicalRange({ from: S.m.length - (innerWidth < 600 ? 80 : 160), to: S.m.length + (innerWidth < 600 ? 5 : 8) });
       canliBaglan();
       if (S.mod !== "nft") await uzunYukle(); // sinyal geçmişi yön tablosundan önce insin
     } catch (e) { if (no === S.yukNo) { durum("veri alınamadı, yeniden deneniyor: " + e.message); setTimeout(() => { if (no === S.yukNo) yukle(); }, 5000); } return; }
@@ -387,6 +387,7 @@
   // ---------- BTC 15 dakika canlı takip ----------
   function takipTemizle() { mum.setMarkers([]); asCizgiler.forEach(p => mum.removePriceLine(p)); asCizgiler = []; }
   function takipDisi() {
+    document.body.classList.add("takip-disi");
     takipTemizle(); document.getElementById("lejant").innerHTML = `<span><b>${S.sembol} · ${S.tf}</b></span>`;
     document.getElementById("asDurum").innerHTML = '<h2>Takip burada çalışmıyor</h2><p class="kucuk">Canlı takip yalnız Bitcoin 15 dakikalık içindir.</p><button id="takipDon" class="takip-don">BTC 15 dakikaya dön</button>';
     document.getElementById("takipDon").onclick = () => takipGit();
@@ -394,6 +395,7 @@
   }
   function takipGit() { S.sembol = sem.value = "BTCUSDT"; S.mtf = {}; tfKutu.querySelector('[data-tf="15m"]').click(); }
   function takipCiz(hepsi, k, bitis) {
+    document.body.classList.remove("takip-disi");
     const m = S.m, kapali = Date.now() / 1000 < bitis ? hepsi.length - 1 : hepsi.length, son = m[m.length - 1].c;
     const h = TK.hesapla(hepsi.slice(0, kapali).map(x => ({ t: (x.t - TZ) * 1000, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v })));
     const zaman = t => new Date(t).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -604,7 +606,7 @@
     }
   }
   // formasyonun üzerine gelince açıklama
-  const ipucu = document.createElement("div"); ipucu.className = "ipucu"; ipucu.hidden = true; document.body.appendChild(ipucu);
+  const ipucu = document.createElement("div"); ipucu.className = "ipucu"; ipucu.hidden = true; document.body.appendChild(ipucu); ipucu.addEventListener("click", ipucuKapat);
   let ipucuD = null, ipucuT = 0, ipucuBas = 0;
   function ipucuKapat() { ipucuD = null; ipucu.hidden = true; }
   function ipucuAc(li) {
@@ -617,12 +619,14 @@
     const ust = yanda ? r.top - 20 : r.bottom + 6 + y <= innerHeight ? r.bottom + 6 : r.top - y - 6;
     ipucu.style.top = Math.max(8, Math.min(ust, innerHeight - y - 8)) + "px";
   }
-  document.getElementById("desenler").addEventListener("mouseover", e => { const li = e.target.closest("li[data-n]"); if (li) ipucuAc(li); });
-  document.getElementById("desenler").addEventListener("mouseleave", ipucuKapat);
+  const telefon = matchMedia("(max-width: 900px)"); // telefonda açıklama dokununca alttan açılır, "Kapat" ile kapanır
+  document.getElementById("desenler").addEventListener("mouseover", e => { if (telefon.matches) return; const li = e.target.closest("li[data-n]"); if (li) ipucuAc(li); });
+  document.getElementById("desenler").addEventListener("mouseleave", () => { if (!telefon.matches) ipucuKapat(); });
   // kayınca (uyarılar uzayıp kısalınca da olur) farenin altında hangi satır kaldıysa onu göster
   let fareX = -1, fareY = -1;
   document.addEventListener("mousemove", e => { fareX = e.clientX; fareY = e.clientY; });
   document.addEventListener("scroll", () => {
+    if (telefon.matches) return;
     const e = document.elementFromPoint(fareX, fareY), li = e && e.closest("#desenler li[data-n]");
     if (li) ipucuAc(li); else ipucuKapat();
   }, true);
@@ -636,6 +640,7 @@
       chart.timeScale().setVisibleLogicalRange({ from: Math.min(d.kutu.bas, d.i) - 25, to: d.i + 28 });
     }
     desenListe();
+    if (telefon.matches) { if (S.secili) ipucuAc(li); else ipucuKapat(); }
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && S.secili) { S.secili = null; desenListe(); } });
 
