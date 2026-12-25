@@ -96,3 +96,9 @@ body.trend .as-kurallar { display: none; }
 .scalp-bolum { display: none; }
 body.scalp .scalp-bolum { display: block; }
 body.scalp .as-kurallar { display: none; }
+body.takip .as-kurallar { display: none; }
+.takip-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--cizgi, #262b33); }
+.takip-satir .kucuk { flex-basis: 100%; margin: 0; }
+.takip-etiket { font-size: 12px; padding: 1px 8px; }
+.takip-sag { margin-left: auto; font-weight: 700; }
+.takip-don { background: #22d3ee; color: #061014; border: 0; border-radius: 6px; padding: 8px 12px; font-weight: 700; cursor: pointer; }

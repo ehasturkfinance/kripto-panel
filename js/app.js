@@ -12,9 +12,10 @@
     sembol: (new URLSearchParams(location.search).get("sembol") || oku("sembol", "BTCUSDT")).toUpperCase(),
     tf: TFLER.includes(new URLSearchParams(location.search).get("tf")) ? new URLSearchParams(location.search).get("tf") : oku("tf", "15m"),
     m: [], g: null, desen: [], ws: null, wsSira: 0, mtf: {}, son: 0, hesapZamani: 0,
-    mod: ["alsat", "trend", "scalp"].find(x => x === (new URLSearchParams(location.search).get("mod") || oku("mod", "nft"))) || "nft",
+    mod: ["takip", "nft", "alsat", "trend", "scalp"].find(x => x === new URLSearchParams(location.search).get("mod")) || "takip", // panel hep canlı takiple açılır
     katman: Object.assign({ ssl60: true, ssl120: true, bulut: true, alpha: true, kutular: true, kirilan: false, fib: true, isaret: true }, okuJson("katman", {})),
   };
+  if (S.mod === "takip") { S.onceTf = S.tf; S.onceSembol = S.sembol; S.sembol = "BTCUSDT"; S.tf = "15m"; }
   function oku(k, v) { try { return localStorage.getItem("nft." + k) || v; } catch { return v; } }
   function yaz(k, v) { try { localStorage.setItem("nft." + k, v); } catch {} }
   function okuJson(k, v) { try { return JSON.parse(localStorage.getItem("nft." + k)) || v; } catch { return v; } }
@@ -58,6 +59,7 @@
   async function mumlar(sembol, tf, limit = 1000) { return (await getir(`/api/v3/klines?symbol=${sembol}&interval=${tf}&limit=${limit}`)).map(cevir); }
 
   async function yukle() {
+    if (S.mod === "takip" && (S.sembol !== "BTCUSDT" || S.tf !== "15m")) takipDisi();
     durum("yükleniyor…");
     const no = S.yukNo = (S.yukNo || 0) + 1; // hızlı geçişte eski istek yeniyi ezmesin
     if (S.ws) { S.ws.onclose = S.ws.onmessage = S.ws.onopen = null; S.ws.close(); S.ws = null; }
@@ -285,6 +287,7 @@
   // Q-Trend sonucu hesabın başladığı muma bağlı. Sinyaller sayfa yenilenince ya da başka cihazda değişmesin diye
   // hesap hep sabit bir takvim noktasından başlar (UTC): 1m dün, 5m geçen hafta, 15m geçen ay, 1h geçen çeyrek, 4h geçen yıl.
   function baslangic(tf) {
+    if (S.mod === "takip" && tf === "15m") return TK.VERI;
     const d = new Date(), Y = d.getUTCFullYear(), A = d.getUTCMonth(), G = d.getUTCDate();
     if (tf === "1m") return Date.UTC(Y, A, G - 1);
     if (tf === "5m") return Date.UTC(Y, A, G - ((d.getUTCDay() + 6) % 7) - 7);
@@ -317,12 +320,14 @@
   }
   setInterval(() => { if (S.mod !== "nft") uzunYukle(); }, 20000);
   function alsatCiz() {
+    if (S.mod === "takip" && (S.sembol !== "BTCUSDT" || S.tf !== "15m")) return takipDisi();
     const m = S.m, n = m.length, bitis = m[n - 1].t - TZ + SANIYE[S.tf];
     if (!S.uzunYer || !S.uzunYer.startsWith(S.sembol + S.tf + baslangic(S.tf))) {
       uzunYukle();
       if (!S.uzunYer || !S.uzunYer.startsWith(S.sembol + S.tf)) { mum.setMarkers([]); qS.setData([]); kvoS.setData([]); emaS.setData([]); asCizgiler.forEach(p => mum.removePriceLine(p)); asCizgiler = []; document.getElementById("asDurum").innerHTML = "<h2>Hesaplanıyor…</h2>"; document.getElementById("asListe").innerHTML = document.getElementById("asIstat").innerHTML = ""; return; }
     }
     const hepsi = S.uzun.concat(m), k = S.uzun.length;
+    if (S.mod === "takip") return takipCiz(hepsi, k, bitis);
     const T = S.mod === "trend", SC = S.mod === "scalp", h = (T ? TR : SC ? SK : AS).hesapla(hepsi, Date.now() / 1000 < bitis ? k + n - 1 : k + n);
     h.oklar.forEach(s => { s.t = hepsi[s.i].t; s.i -= k; });
     const r = S.as = { q: { tl: h.q.tl.slice(k), yon: h.q.yon.slice(k) }, hist: T ? null : h.hist.slice(k), ema: T ? h.ema.slice(k) : null, oklar: h.oklar.filter(s => s.i >= 0), hepsi: SC ? h.oklar : null, acik: h.acik };
@@ -367,7 +372,7 @@
     document.getElementById("asIstat").innerHTML = `${uyari}<table class="as-tablo"><tr><th></th><th>Ekrandaki</th><th>${a ? "2025 öncesi" : ""}</th><th>${b ? "2025 sonrası" : ""}</th></tr>
       <tr><td>İşlem</td><td>${t.n}</td><td>${a ? a[0] : ""}</td><td>${b ? b[0] : ""}</td></tr><tr><td>Kazanma</td><td>%${(t.oran * 100).toFixed(0)}</td><td>${a ? "%" + a[1] : ""}</td><td>${b ? "%" + b[1] : ""}</td></tr>
       <tr><td>Kazanç / kayıp</td><td>${t.pf == null ? "–" : renkli(t.pf, 1)}</td><td>${a ? renkli(a[2], 1) : ""}</td><td>${b ? renkli(b[2], 1) : ""}</td></tr><tr><td>İşlem başı</td><td>${yuzde(t.ort)}</td><td>${a ? yuzde(a[3] / 100) : ""}</td><td>${b ? yuzde(b[3] / 100) : ""}</td></tr></table>
-      <p class="kucuk">Komisyon düşülmüştür, 8 coinin toplamıdır. Kazanç/kayıp 1'in üstündeyse kârlı. Dört işlemden yaklaşık üçü küçük zararla kapanır; kâr az sayıda büyük trendden gelir (4 saatlikte 2025 sonrası en iyi 10 işlem çıkarılınca zarara dönüyor). Bitcoin'de üst üste 16 kayıp görüldü. 2025 sonrası kâr SAT yönünden geldi, AL yönü hafif zararda. Vadeli işlem fonlama ücreti hesaba katılmadı.</p>`;
+      <p class="kucuk">Komisyon düşülmüştür, 8 coinin toplamıdır. Kazanç/kayıp 1'in üstündeyse kârlı. Dört işlemden yaklaşık üçü küçük zararla kapanır; kâr az sayıda büyük trendden gelir (4 saatlikte 2025 sonrası en iyi 10 işlem çıkarılınca zarara dönüyor). Bitcoin'de üst üste 16 kayıp görüldü. 2025 sonrası kâr SAT yönünden geldi, AL yönü hafif zararda. Vadeli işlem fonlama ücreti hesaba katılmadı.</p><p class="as-kural eks"><b>Ek sınav (25.12.2026):</b> hiç görülmemiş 12 coinde 2025 öncesi 1,62, 2025 sonrası 0,83 çıktı, yani son iki yılda zararda. Sonuç coin seçimine çok bağlı.</p>`;
   }
   // Geçmiş test (25.12.2026): 8 coin, 5 dakikalık. [dönem, işlem, kazanma %, vadeli kazanç/kayıp, spot kazanç/kayıp, vadelide işlem başı ort. %]
   const SCALP_TEST = [["2022-24", 4434, 33, 0.94, 0.88], ["2024-25", 3355, 36, 1.14, 1.07], ["2026", 2191, 35, 1.03, 0.95]];
@@ -378,6 +383,34 @@
       ${SCALP_TEST.map(x => `<tr><td>${x[0]}</td><td>${x[1].toLocaleString("tr-TR")}</td><td>%${x[2]}</td><td>${renkli(x[3])}</td><td>${renkli(x[4])}</td></tr>`).join("")}
       <tr><td>Listedeki</td><td>${t.n}</td><td>%${(t.oran * 100).toFixed(0)}</td><td>${renkli(t.pf)}</td><td>${renkli(sp.pf)}</td></tr></table>
       <p class="as-kural eks"><b>Kârlılığı kanıtlanmadı.</b> Tek başına işlem sebebi yapma, takip ve deneme için kullan.</p><p class="kucuk">Vadeli ve Spot sütunları komisyon düşülmüş kazanç / kayıp oranıdır; 1'in üstü kârlı. Ayarlar 2024 ortası-2025 verisiyle seçildi, diğer iki dönem sınavdı: 2026 başa baş, 2022-24 zararda. 8 coinin toplamıdır. Komisyon tek yön vadelide on binde 5, spotta binde 1; fonlama ücreti ve kayma dahil değil. İşlemler çoğunlukla bir gün civarı sürer; daha kısa süreli aday iki sınavda da zarar etti.</p>`;
+  }
+  // ---------- BTC 15 dakika canlı takip ----------
+  function takipTemizle() { mum.setMarkers([]); asCizgiler.forEach(p => mum.removePriceLine(p)); asCizgiler = []; }
+  function takipDisi() {
+    takipTemizle(); document.getElementById("lejant").innerHTML = `<span><b>${S.sembol} · ${S.tf}</b></span>`;
+    document.getElementById("asDurum").innerHTML = '<h2>Takip burada çalışmıyor</h2><p class="kucuk">Canlı takip yalnız Bitcoin 15 dakikalık içindir.</p><button id="takipDon" class="takip-don">BTC 15 dakikaya dön</button>';
+    document.getElementById("takipDon").onclick = () => takipGit();
+    document.getElementById("asListe").innerHTML = document.getElementById("asIstat").innerHTML = "";
+  }
+  function takipGit() { S.sembol = sem.value = "BTCUSDT"; S.mtf = {}; tfKutu.querySelector('[data-tf="15m"]').click(); }
+  function takipCiz(hepsi, k, bitis) {
+    const m = S.m, kapali = Date.now() / 1000 < bitis ? hepsi.length - 1 : hepsi.length, son = m[m.length - 1].c;
+    const h = TK.hesapla(hepsi.slice(0, kapali).map(x => ({ t: (x.t - TZ) * 1000, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v })));
+    const zaman = t => new Date(t).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    const etiket = y => `<span class="as-etiket takip-etiket ${y > 0 ? "al" : "sat"}">${y > 0 ? "AL" : "SAT"}</span>`;
+    const sayi = v => v == null ? "–" : `<span class="${v >= 1 ? "art" : "eks"}">${v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
+    const tum = h.flatMap(s => s.hepsi.map(x => ({ ...x, s, yeni: x.t + 9e5 >= TK.BAS, x: x.i - k }))).sort((a, b) => a.t - b.t);
+    takipTemizle();
+    mum.setMarkers(tum.filter(x => x.x >= 0 && (x.yeni || x.getiri == null)).map(x => ({ time: m[x.x].t, position: x.yon > 0 ? "belowBar" : "aboveBar", shape: x.yon > 0 ? "arrowUp" : "arrowDown", size: 2, color: x.yon > 0 ? RENK.yesil : RENK.kirmizi, text: x.s.kisa + (x.yon > 0 ? " AL" : " SAT") })));
+    document.getElementById("lejant").innerHTML = "<span><b>BTCUSDT · 15m · CANLI TAKİP</b></span><span>4 sistem, kâğıt üstü, emir göndermez</span>";
+    document.getElementById("asDurum").innerHTML = "<h2>Şu an açık olanlar</h2>" + h.map(s => { const a = s.acik; return `<div class="takip-satir"><b>${s.ad}</b>${a ? `${etiket(a.yon)}<span class="takip-sag">${yuzde(a.yon * (son - a.giris) / a.giris - 0.001)}</span><span class="kucuk">${zaman(a.t + 9e5)} giriş ${bicim(a.giris)} · stop ${bicim(a.stop)}${a.hedef != null ? " · hedef " + bicim(a.hedef) : ""} · en geç ${zaman(a.bitis)}</span>` : '<span class="kucuk">sinyal bekliyor</span>'}</div>`; }).join("");
+    const yeniler = tum.filter(x => x.yeni);
+    document.getElementById("asListe").innerHTML = yeniler.slice(-14).reverse().map(x => `<li ${x.x >= 0 ? `data-as="${x.x}"` : 'style="cursor:default" title="Grafikte yüklü mumlardan daha eski"'}><span class="guc" style="background:${x.yon > 0 ? RENK.yesil : RENK.kirmizi}">${x.yon > 0 ? "▲" : "▼"}</span><span>${x.s.ad} ${x.yon > 0 ? "AL" : "SAT"} · ${bicim(x.giris)}<span class="not">${x.getiri == null ? "sürüyor" : `${x.neden} (${yuzde(x.getiri - 0.001)})`}</span></span><span class="zaman">${zaman(x.t + 9e5)}</span></li>`).join("") || '<li style="cursor:default">Takip başladığından beri sinyal yok.</li>';
+    document.getElementById("asIstat").innerHTML = `<table class="as-tablo"><tr><th>Canlı takip</th><th>Biten</th><th>Kazanan</th><th>K/K</th><th>Net</th></tr>${h.map(s => `<tr><td>${s.ad.split(" (")[0]}</td><td>${s.n}/${TK.HEDEF_ISLEM}</td><td>${s.kazanan}</td><td>${sayi(s.pf)}</td><td>${s.n ? yuzde(s.net) : "–"}</td></tr>`).join("")}</table>
+      <p class="as-kural eks"><b>Hiçbiri kanıtlanmadı.</b> Dördü de geçmiş sınavını geçemedi; bu ekran canlıda ne yapacaklarını görmek için.</p>
+      <table class="as-tablo"><tr><th>Geçmiş K/K</th><th>2018-22</th><th>2023-25</th><th>2026</th></tr>${h.map(s => `<tr><td>${s.ad.split(" (")[0]}</td>${s.sinav.map(v => `<td>${sayi(v)}</td>`).join("")}</tr>`).join("")}</table>
+      <p class="kucuk">K/K: kazanç / kayıp oranı, 1'in üstü kârlı. Net: işlem yüzdelerinin toplamı. Hepsinde vadeli komisyon (gidiş dönüş binde 1) düşülmüştür, fonlama ücreti dahil değildir. Ayarlar 2023-25 verisiyle seçildi. Takip 25.12.2026 01:25'te başladı; sayfa kapalıyken geçen süre açılışta geçmiş veriden tamamlanır. Bir sistem 50 işleme ulaşmadan sonuç çıkarma.</p>`;
+    const sn = yeniler[yeniler.length - 1]; asUyar({ hepsi: sn ? [{ t: sn.t, yon: sn.yon, gecerli: true }] : [] });
   }
   // yeni kapanan mumda onaylı sinyal gelirse uyar
   function asUyar(r) {
@@ -398,8 +431,8 @@
   document.getElementById("asListe").addEventListener("click", e => { const li = e.target.closest("li[data-as]"); if (li) chart.timeScale().setVisibleLogicalRange({ from: +li.dataset.as - 45, to: +li.dataset.as + 35 }); });
   function modAyarla(mod) {
     S.mod = mod; yaz("mod", mod); const as = mod !== "nft";
-    document.body.classList.toggle("alsat", as); document.body.classList.toggle("trend", mod === "trend"); document.body.classList.toggle("scalp", mod === "scalp");
-    qS.applyOptions({ visible: as }); kvoS.applyOptions({ visible: mod === "alsat" || mod === "scalp" }); emaS.applyOptions({ visible: mod === "trend" });
+    document.body.classList.toggle("alsat", as); document.body.classList.toggle("trend", mod === "trend"); document.body.classList.toggle("scalp", mod === "scalp"); document.body.classList.toggle("takip", mod === "takip");
+    qS.applyOptions({ visible: as && mod !== "takip" }); kvoS.applyOptions({ visible: mod === "alsat" || mod === "scalp" }); emaS.applyOptions({ visible: mod === "trend" });
     document.querySelectorAll("#modlar button").forEach(b => b.classList.toggle("aktif", b.dataset.mod === mod));
     if (!as) { asCizgiler.forEach(p => mum.removePriceLine(p)); asCizgiler = []; } else S.secili = null;
     if (S.g) hesapla(false);
@@ -407,10 +440,12 @@
   document.getElementById("modlar").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.dataset.mod === S.mod) return;
     const onceki = S.mod; modAyarla(b.dataset.mod);
     // trend 4 saatlikte, scalp 5 dakikalıkta çalışır: girince oraya geç, çıkınca önceki zaman dilimine dön
-    const OZEL = { trend: "4h", scalp: "5m" };
+    const OZEL = { trend: "4h", scalp: "5m", takip: "15m" }, eskiSembol = S.sembol;
+    if (S.mod === "takip") { S.onceSembol = S.sembol; S.sembol = "BTCUSDT"; } else if (onceki === "takip" && S.onceSembol && S.sembol === "BTCUSDT") S.sembol = S.onceSembol;
+    sem.value = S.sembol; if (S.sembol !== eskiSembol) S.mtf = {};
     if (OZEL[S.mod] && !OZEL[onceki]) S.onceTf = S.tf;
     const git = OZEL[S.mod] || (OZEL[onceki] ? S.onceTf : null);
-    if (git && git !== S.tf) tfKutu.querySelector(`[data-tf="${git}"]`).click();
+    if (git && git !== S.tf) tfKutu.querySelector(`[data-tf="${git}"]`).click(); else if (S.sembol !== eskiSembol) yukle();
   });
 
   function lejant() {
