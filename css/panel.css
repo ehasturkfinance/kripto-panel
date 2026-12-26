@@ -171,3 +171,9 @@ body.takip .as-kurallar { display: none; }
   aside { grid-area: 3 / 2 / 4 / 3; }
   .grafik-buyuk .grafik-alani { grid-column: 1 / 3; }
 }
+
+/* logo */
+.logo { width: 34px; height: 34px; flex: none; display: block; }
+.marka { display: flex; align-items: center; gap: 9px; }
+@media (max-width: 900px) { .marka { display: none; } }
+.m-ust #mMenu { margin-left: 8px; margin-right: auto; }
